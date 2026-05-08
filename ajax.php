@@ -1,0 +1,168 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * ajax.php — レポートHTMLフラグメント返却エンドポイント
+ * リクエストパラメータ:
+ *   reportid (int, required) : block_configurable_reports.id
+ *   dashid   (int, required) : block_cr_dashboard.id（権限・TTL取得用）
+ *   show     (string)        : 'graphs'（現時点はgraphsのみ対応）
+ *
+ * レスポンス: JSON { html: string, cached: bool, error?: string }
+ *
+ * キャッシュキー設計:
+ *   SQLに %%USERID%% を含む → "frag_{reportid}_{userid}"
+ *   含まない               → "frag_{reportid}_global"
+ *
+ * @package   block_cr_dashboard
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+define('AJAX_SCRIPT', true);
+
+require_once('../../config.php');
+require_once($CFG->dirroot . '/blocks/configurable_reports/locallib.php');
+require_once($CFG->dirroot . '/blocks/configurable_reports/report.class.php');
+
+// ---- パラメータ取得 --------------------------------------------------------
+$reportid = required_param('reportid', PARAM_INT);
+$dashid   = required_param('dashid',   PARAM_INT);
+$show     = optional_param('show', 'graphs', PARAM_ALPHA);
+
+// ---- ダッシュボードレコード取得 -------------------------------------------
+$dashboard = $DB->get_record('block_cr_dashboard', ['id' => $dashid], '*', MUST_EXIST);
+
+// ---- レポートレコード取得 --------------------------------------------------
+$report = $DB->get_record('block_configurable_reports', ['id' => $reportid], '*', MUST_EXIST);
+
+// ---- コース・ログイン確認 --------------------------------------------------
+if ((int)$report->courseid === SITEID) {
+    require_login();
+    $context = context_system::instance();
+} else {
+    $course = $DB->get_record('course', ['id' => $report->courseid], '*', MUST_EXIST);
+    require_login($course);
+    $context = context_course::instance($report->courseid);
+}
+
+require_capability('block/cr_dashboard:view', $context);
+
+// Configurable Reports 側の権限チェックも通す。
+if (!cr_check_report_permissions($report, $USER->id, $context)) {
+    echo json_encode(['html' => '', 'cached' => false,
+        'error' => get_string('badpermissions', 'block_configurable_reports')]);
+    die;
+}
+
+// ---- $PAGE 最小セットアップ ------------------------------------------------
+// フラグメント返却なのでフルページは不要。
+// ただし report.class.php 内で $PAGE->requires->js_call_amd() が呼ばれるため
+// $PAGE の初期化だけは必要。
+$PAGE->set_context($context);
+$PAGE->set_url('/blocks/cr_dashboard/ajax.php', [
+    'reportid' => $reportid,
+    'dashid'   => $dashid,
+]);
+// set_pagelayout を呼ばないとデフォルト 'base' が使われる。
+// フラグメント用途では問題ないがWarningを避けるため明示する。
+$PAGE->set_pagelayout('embedded');
+
+// ---- キャッシュキー決定 ----------------------------------------------------
+// SQLに %%USERID%% が含まれるかで per-user / global を切り替える。
+// SQL以外のレポートタイプ（categories等）は components の中を確認するのが理想だが、
+// フェーズ1では SQL文字列のみチェックし、不明な場合は per-user に倒す。
+$uses_userid = false;
+if ($report->type === 'sql') {
+    $components = cr_unserialize($report->components);
+    $sqlconfig  = $components['customsql']['config'] ?? null;
+    if ($sqlconfig && !empty($sqlconfig->querysql)) {
+        $uses_userid = (strpos($sqlconfig->querysql, '%%USERID%%') !== false);
+    }
+}
+
+$cache_suffix = $uses_userid ? (int)$USER->id : 'global';
+$cache_key    = 'frag_' . $reportid . '_' . $cache_suffix;
+
+// ---- キャッシュ確認 --------------------------------------------------------
+$cache = cache::make('block_cr_dashboard', 'reportfragments');
+$ttl   = (int)$dashboard->cache_ttl;
+
+$cached_entry = null;
+try {
+    $cached_entry = $cache->get($cache_key);
+} catch (Exception $e) {
+    // キャッシュ取得失敗は無視して再生成へ。
+}
+
+if ($cached_entry !== false && $cached_entry !== null) {
+    // TTL チェック（MUC application store は自動TTLを保証しないため手動チェック）。
+    if ($ttl === 0 || (time() - $cached_entry['generated_at']) < $ttl) {
+        echo json_encode([
+            'html'   => $cached_entry['html'],
+            'cached' => true,
+        ]);
+        die;
+    }
+}
+
+// ---- レポート実行 ----------------------------------------------------------
+require_once($CFG->dirroot . '/blocks/configurable_reports/reports/' . $report->type . '/report.class.php');
+
+$reportclassname = 'report_' . $report->type;
+
+try {
+    $reportclass = new $reportclassname($report);
+    $reportclass->create_report();
+} catch (Exception $e) {
+    echo json_encode([
+        'html'   => '',
+        'cached' => false,
+        'error'  => $e->getMessage(),
+    ]);
+    die;
+}
+
+// ---- HTMLフラグメント生成 --------------------------------------------------
+// show='graphs' のみ対応（フェーズ1）。
+$html = '';
+if ($show === 'graphs') {
+    if (!empty($reportclass->finalreport->table->data[0])) {
+        $html = $reportclass->print_graphs(true);
+    }
+}
+
+// ---- js_call_amd の扱い ----------------------------------------------------
+// print_graphs() 内で $PAGE->requires->js_call_amd() が登録される。
+// フラグメント返却では PAGE output が使えないため、
+// JS 初期化は dashboard.js 側で initAll() を呼ぶことで対応する。
+// ここでは $PAGE->requires の内容を無視して html のみ返す。
+
+// ---- キャッシュ保存 --------------------------------------------------------
+$entry = [
+    'html'         => $html,
+    'generated_at' => time(),
+];
+try {
+    $cache->set($cache_key, $entry);
+} catch (Exception $e) {
+    // 保存失敗は無視（次回リクエストで再生成される）。
+}
+
+// ---- レスポンス ------------------------------------------------------------
+echo json_encode([
+    'html'   => $html,
+    'cached' => false,
+]);

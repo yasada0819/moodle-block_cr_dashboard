@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="blocks/cr_dashboard/db" VERSION="20260508" COMMENT="XMLDB file for block_cr_dashboard"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="block_cr_dashboard" COMMENT="Dashboard definitions">
+      <FIELDS>
+        <FIELD NAME="id"        TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="name"      TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="courseid"  TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="ownerid"   TYPE="int"  LENGTH="10"  NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="visible"   TYPE="int"  LENGTH="1"   NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <!-- JSON: { "rows": [ { "cols": 2, "cells": [ { "reportid": 5, "show": "graphs" } ] } ] } -->
+        <FIELD NAME="layout"    TYPE="text"              NOTNULL="false" SEQUENCE="false"/>
+        <!-- キャッシュTTL（秒）。0 = 手動クリアのみ -->
+        <FIELD NAME="cache_ttl" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="43200" SEQUENCE="false" COMMENT="Cache TTL in seconds. Default 43200 = 12 hours."/>
+        <FIELD NAME="timecreated"  TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="courseid" UNIQUE="false" FIELDS="courseid"/>
+        <INDEX NAME="ownerid"  UNIQUE="false" FIELDS="ownerid"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>

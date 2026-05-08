@@ -1,0 +1,22 @@
+<?php
+defined('MOODLE_INTERNAL') || die();
+
+$string['pluginname']       = 'CR ダッシュボード';
+$string['createdashboard']  = 'ダッシュボードを作成';
+$string['managedashboards'] = 'ダッシュボードを管理';
+$string['newdashboard']     = '新規ダッシュボード';
+$string['editdashboard']    = 'ダッシュボードを編集';
+$string['deletedashboard']  = 'ダッシュボードを削除';
+$string['dashboardname']    = 'ダッシュボード名';
+$string['visible']          = '表示';
+$string['cache_ttl']        = 'キャッシュ有効期間';
+$string['cache_ttl_help']   = 'レポートフラグメントのキャッシュ保持時間（秒）。0 = 手動クリアのみ。デフォルト 43200 = 12時間。';
+$string['clearcache']       = 'キャッシュをクリア';
+$string['cacheCleared']     = 'キャッシュをクリアしました。';
+$string['loading']          = '読み込み中...';
+$string['errorreport']      = 'レポートを読み込めませんでした（id={$a}）。';
+$string['nodashboards']     = 'ダッシュボードが見つかりません。';
+
+$string['block_cr_dashboard:manage']     = 'CR ダッシュボードを管理する';
+$string['block_cr_dashboard:view']       = 'CR ダッシュボードを閲覧する';
+$string['block_cr_dashboard:clearcache'] = 'CR ダッシュボードのキャッシュをクリアする';
