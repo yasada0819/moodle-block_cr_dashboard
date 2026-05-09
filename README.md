@@ -1,4 +1,4 @@
-# CR Dashboard — Moodle Block
+# Configurable Dashboards — Moodle Block
 
 [日本語](README_ja.md)
 
@@ -19,7 +19,7 @@ A Moodle block plugin that displays multiple [Configurable Reports](https://gith
 1. Download or clone this repository
 2. Copy the `cr_dashboard` folder to `blocks/cr_dashboard/` in your Moodle installation
 3. Visit `/admin/index.php` to complete the installation
-4. Add the **CR Dashboard** block to a course page
+4. Add the **Configurable Dashboards** block to a course page
 
 > **Note (no-grunt environment):** `amd/build/` files are pre-built copies of `amd/src/`. No build step is required.
 
@@ -29,7 +29,7 @@ A Moodle block plugin that displays multiple [Configurable Reports](https://gith
 
 ### Creating a dashboard
 
-1. Add the **CR Dashboard** block to a course
+1. Add the **Configurable Dashboards** block to a course
 2. Click **Manage dashboards** in the block footer
 3. Click **New dashboard**
 4. Set a name, cache TTL, and layout

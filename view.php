@@ -152,22 +152,46 @@ if (empty($jscells)) {
     );
 } else if ($layout && !empty($layout->rows)) {
     $row_idx = 0;
-    echo html_writer::start_tag('div', ['class' => 'cr-dashboard-grid']);
+    // CR テンプレートの print_template_gui() と同じ方式：
+    // グラフプラグインが出力する固定px幅の div/canvas を
+    // CSS で width:100% に上書きしてカラム幅に追従させる。
+    echo '<style>
+#cr-dashboard-grid canvas.cr-chartjs-pending,
+#cr-dashboard-grid canvas[data-chartjs-config] {
+    width: 100% !important;
+    height: auto !important;
+}
+#cr-dashboard-grid [style*="position:relative"] {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 200px;
+}
+</style>';
+
+    echo html_writer::start_tag('div', ['class' => 'cr-dashboard-grid', 'id' => 'cr-dashboard-grid']);
 
     foreach ($layout->rows as $row) {
-        $cols    = (int)($row->cols ?? 1);
-        // Bootstrap グリッド: 12 / cols でカラム幅を決める。
-        // cols が 12 の約数でない場合は col-md-auto にフォールバック。
-        $bs_col  = (12 % $cols === 0) ? 'col-md-' . (12 / $cols) : 'col-md';
+        $cols = (int)($row->cols ?? 1);
 
-        echo html_writer::start_tag('div', ['class' => 'row mb-3']);
+        // Configurable Reports の print_template_gui() と同じ flexbox 方式。
+        // Bootstrap グリッドは gutter（padding）の影響で幅がずれるため使わない。
+        // セル幅: calc(100% / cols - gap * (cols-1) / cols)
+        $gap      = 16; // px
+        $cellwidth = 'calc(' . (100 / $cols) . '% - ' . ($gap * ($cols - 1) / $cols) . 'px)';
+
+        echo html_writer::start_tag('div', [
+            'class' => 'cr-dashboard-row',
+            'style' => 'display:flex; gap:' . $gap . 'px; margin-bottom:16px; flex-wrap:wrap;',
+        ]);
 
         $col_idx = 0;
         foreach ($row->cells as $cell) {
             $cellid = 'cr-dashboard-cell-' . $row_idx . '-' . $col_idx;
 
-            echo html_writer::start_tag('div', ['class' => $bs_col]);
-            // セルコンテナ。dashboard.js がここにフラグメントを挿入する。
+            // flex:0 0 + min-width:0 で幅を固定しつつ内容のはみ出しを防ぐ。
+            echo html_writer::start_tag('div', [
+                'style' => 'flex:0 0 ' . $cellwidth . '; min-width:0; overflow:hidden;',
+            ]);
             echo html_writer::tag('div', '', [
                 'id'    => $cellid,
                 'class' => 'cr-dashboard-cell card p-2',
@@ -177,7 +201,7 @@ if (empty($jscells)) {
             $col_idx++;
         }
 
-        echo html_writer::end_tag('div'); // .row
+        echo html_writer::end_tag('div'); // .cr-dashboard-row
         $row_idx++;
     }
 

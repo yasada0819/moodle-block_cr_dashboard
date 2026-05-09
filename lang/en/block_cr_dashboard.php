@@ -23,7 +23,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname']       = 'CR Dashboard';
+$string['pluginname']       = 'Configurable Dashboards';
 $string['createdashboard']  = 'Create dashboard';
 $string['managedashboards'] = 'Manage dashboards';
 $string['newdashboard']     = 'New dashboard';

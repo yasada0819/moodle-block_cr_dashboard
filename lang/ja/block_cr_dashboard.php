@@ -1,7 +1,7 @@
 <?php
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname']       = 'CR ダッシュボード';
+$string['pluginname']       = 'Configurable Dashboards';
 $string['createdashboard']  = 'ダッシュボードを作成';
 $string['managedashboards'] = 'ダッシュボードを管理';
 $string['newdashboard']     = '新規ダッシュボード';
@@ -17,6 +17,6 @@ $string['loading']          = '読み込み中...';
 $string['errorreport']      = 'レポートを読み込めませんでした（id={$a}）。';
 $string['nodashboards']     = 'ダッシュボードが見つかりません。';
 
-$string['block_cr_dashboard:manage']     = 'CR ダッシュボードを管理する';
-$string['block_cr_dashboard:view']       = 'CR ダッシュボードを閲覧する';
-$string['block_cr_dashboard:clearcache'] = 'CR ダッシュボードのキャッシュをクリアする';
+$string['block_cr_dashboard:manage']     = 'Configurable Dashboardsを管理する';
+$string['block_cr_dashboard:view']       = 'Configurable Dashboardsを閲覧する';
+$string['block_cr_dashboard:clearcache'] = 'Configurable Dashboardsのキャッシュをクリアする';

@@ -1,4 +1,4 @@
-# CR Dashboard — Moodle ブロック
+# Configurable Dashboards — Moodle ブロック
 
 [English](README.md)
 
@@ -19,7 +19,7 @@
 1. このリポジトリをダウンロードまたはクローン
 2. `cr_dashboard` フォルダを Moodle の `blocks/cr_dashboard/` にコピー
 3. `/admin/index.php` にアクセスしてインストールを完了
-4. コースページに **CR Dashboard** ブロックを追加
+4. コースページに **Configurable Dashboards** ブロックを追加
 
 > **gruntなし環境の場合:** `amd/build/` には `amd/src/` と同じ内容があらかじめコピーされています。ビルド作業は不要です。
 
@@ -29,7 +29,7 @@
 
 ### ダッシュボードの作成
 
-1. コースに **CR Dashboard** ブロックを追加
+1. コースに **Configurable Dashboards** ブロックを追加
 2. ブロックのフッターにある **ダッシュボードを管理** をクリック
 3. **新規ダッシュボード** をクリック
 4. 名前・キャッシュ有効期間・レイアウトを設定

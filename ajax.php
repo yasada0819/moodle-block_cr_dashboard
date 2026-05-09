@@ -16,6 +16,7 @@
 
 /**
  * ajax.php — レポートHTMLフラグメント返却エンドポイント
+ *
  * リクエストパラメータ:
  *   reportid (int, required) : block_configurable_reports.id
  *   dashid   (int, required) : block_cr_dashboard.id（権限・TTL取得用）
