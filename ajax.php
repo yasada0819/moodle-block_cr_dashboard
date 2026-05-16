@@ -22,7 +22,7 @@
  *   dashid   (int, required) : block_cr_dashboard.id（権限・TTL取得用）
  *   show     (string)        : 'graphs'（現時点はgraphsのみ対応）
  *
- * レスポンス: JSON { html: string, cached: bool, error?: string }
+ * レスポンス: JSON { html: string, cached: bool, chartrenderer: string, error?: string }
  *
  * キャッシュキー設計:
  *   SQLに %%USERID%% を含む → "frag_{reportid}_{userid}"
@@ -81,6 +81,18 @@ $PAGE->set_url('/blocks/cr_dashboard/ajax.php', [
 // フラグメント用途では問題ないがWarningを避けるため明示する。
 $PAGE->set_pagelayout('embedded');
 
+// ---- chartrenderer AMDモジュール名の決定 -----------------------------------
+// Extension ON/OFF・activeextension 設定に応じて参照先を切り替える。
+// dashboard.js 側はここで返した値を動的 require するため、
+// Extension名が変わっても ajax.php だけ追従すればよい。
+$useextension = get_config('block_configurable_reports', 'useextension');
+if ($useextension) {
+    $extname = get_config('block_configurable_reports', 'activeextension') ?: 'extension';
+    $chartrenderer = 'block_configurablereports_' . $extname . '/chartrenderer';
+} else {
+    $chartrenderer = 'block_configurable_reports/chartrenderer';
+}
+
 // ---- キャッシュキー決定 ----------------------------------------------------
 // SQLに %%USERID%% が含まれるかで per-user / global を切り替える。
 // SQL以外のレポートタイプ（categories等）は components の中を確認するのが理想だが、
@@ -112,8 +124,9 @@ if ($cached_entry !== false && $cached_entry !== null) {
     // TTL チェック（MUC application store は自動TTLを保証しないため手動チェック）。
     if ($ttl === 0 || (time() - $cached_entry['generated_at']) < $ttl) {
         echo json_encode([
-            'html'   => $cached_entry['html'],
-            'cached' => true,
+            'html'          => $cached_entry['html'],
+            'cached'        => true,
+            'chartrenderer' => $chartrenderer,
         ]);
         die;
     }
@@ -129,9 +142,10 @@ try {
     $reportclass->create_report();
 } catch (Exception $e) {
     echo json_encode([
-        'html'   => '',
-        'cached' => false,
-        'error'  => $e->getMessage(),
+        'html'          => '',
+        'cached'        => false,
+        'chartrenderer' => $chartrenderer,
+        'error'         => $e->getMessage(),
     ]);
     die;
 }
@@ -164,6 +178,7 @@ try {
 
 // ---- レスポンス ------------------------------------------------------------
 echo json_encode([
-    'html'   => $html,
-    'cached' => false,
+    'html'          => $html,
+    'cached'        => false,
+    'chartrenderer' => $chartrenderer,
 ]);

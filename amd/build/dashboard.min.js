@@ -20,6 +20,9 @@
  * 対応する .cr-dashboard-cell に挿入する。
  * 全件挿入後に chartrenderer.initAll() を1回呼んで全 canvas を初期化する。
  *
+ * chartrenderer の AMDモジュール名は ajax.php のレスポンス（chartrenderer キー）から取得する。
+ * これにより Extension ON/OFF・activeextension 設定に関わらず正しい参照先を動的に使用できる。
+ *
  * view.php から js_call_amd('block_cr_dashboard/dashboard', 'init', [config]) で呼ばれる。
  *
  * config 引数:
@@ -36,20 +39,21 @@
  * @package    block_cr_dashboard
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-define(['block_configurable_reports/chartrenderer'], function(renderer) {
+define([], function() {
 
     /**
      * 1セル分のフラグメントを取得して DOM に挿入する。
+     * chartrenderer モジュール名をレスポンスから返す。
      *
      * @param {object} cell    - { reportid, show, cellid }
      * @param {number} dashid  - ダッシュボードID
      * @param {string} ajaxurl - ajax.php の URL
-     * @returns {Promise}
+     * @returns {Promise<string|null>} chartrenderer モジュール名（グラフあり時）、なければ null
      */
     function loadCell(cell, dashid, ajaxurl) {
         var container = document.getElementById(cell.cellid);
         if (!container) {
-            return Promise.resolve();
+            return Promise.resolve(null);
         }
 
         // ローディング表示。
@@ -74,9 +78,11 @@ define(['block_configurable_reports/chartrenderer'], function(renderer) {
                     container.innerHTML =
                         '<div class="alert alert-warning cr-dashboard-error">' +
                         data.error + '</div>';
-                } else {
-                    container.innerHTML = data.html || '';
+                    return null;
                 }
+                container.innerHTML = data.html || '';
+                // chartrenderer モジュール名を呼び出し元に返す。
+                return data.chartrenderer || null;
             })
             .catch(function(err) {
                 // eslint-disable-next-line no-console
@@ -84,12 +90,14 @@ define(['block_configurable_reports/chartrenderer'], function(renderer) {
                 container.innerHTML =
                     '<div class="alert alert-danger cr-dashboard-error">' +
                     'Error loading report ' + cell.reportid + '</div>';
+                return null;
             });
     }
 
     /**
      * セルを逐次（直列）で読み込む。
      * 全件完了後に chartrenderer.initAll() を呼ぶ。
+     * chartrenderer モジュール名は各レスポンスから取得し、最初に得られた値を使用する。
      *
      * @param {Array}  cells
      * @param {number} dashid
@@ -97,14 +105,26 @@ define(['block_configurable_reports/chartrenderer'], function(renderer) {
      * @returns {Promise}
      */
     function loadCellsSequential(cells, dashid, ajaxurl) {
+        var chartrendererModule = null;
+
         // Array.reduce で Promise チェーンを構築 → 直列実行。
         return cells.reduce(function(chain, cell) {
             return chain.then(function() {
-                return loadCell(cell, dashid, ajaxurl);
+                return loadCell(cell, dashid, ajaxurl).then(function(mod) {
+                    // 最初に得られた chartrenderer モジュール名を保持する。
+                    if (!chartrendererModule && mod) {
+                        chartrendererModule = mod;
+                    }
+                });
             });
         }, Promise.resolve()).then(function() {
-            // 全セル挿入後に一括初期化。
-            renderer.initAll();
+            // 全セル挿入後に chartrenderer を動的 require して一括初期化。
+            if (!chartrendererModule) {
+                return;
+            }
+            require([chartrendererModule], function(renderer) {
+                renderer.initAll();
+            });
         });
     }
 
