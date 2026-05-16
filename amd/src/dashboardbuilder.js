@@ -52,9 +52,7 @@ define([], function() {
             ? escapeHtml(reports[cell.reportid])
             : '<span style="color:var(--color-text-tertiary);font-size:12px;">未選択</span>';
 
-        var showLabel = cell.show === 'table' ? 'テーブル'
-                      : cell.show === 'both'  ? 'グラフ＋テーブル'
-                      : 'グラフ';
+        var showLabel = cell.show === 'table' ? 'テーブル' : 'グラフ';
 
         // 通常表示部分
         var html = '<div class="cr-db-cell card" data-row="' + rowIndex + '" data-cell="' + cellIndex + '">'
@@ -79,7 +77,6 @@ define([], function() {
             var showOptions = [
                 ['graphs', 'グラフのみ'],
                 ['table',  'テーブルのみ'],
-                ['both',   'グラフ＋テーブル'],
             ].map(function(opt) {
                 var s = (cell.show === opt[0]) ? ' selected' : '';
                 return '<option value="' + opt[0] + '"' + s + '>' + opt[1] + '</option>';
