@@ -17,6 +17,9 @@ $string['loading']          = '読み込み中...';
 $string['errorreport']      = 'レポートを読み込めませんでした（id={$a}）。';
 $string['nodashboards']     = 'ダッシュボードが見つかりません。';
 
+// テーブルプレビュー.
+$string['table_preview_link'] = 'Configurable Reports で全件表示（全 {$a} 件）';
+
 $string['block_cr_dashboard:manage']     = 'Configurable Dashboardsを管理する';
 $string['block_cr_dashboard:view']       = 'Configurable Dashboardsを閲覧する';
 $string['block_cr_dashboard:clearcache'] = 'Configurable Dashboardsのキャッシュをクリアする';

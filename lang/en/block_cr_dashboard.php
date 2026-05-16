@@ -39,6 +39,9 @@ $string['loading']          = 'Loading...';
 $string['errorreport']      = 'Could not load report (id={$a}).';
 $string['nodashboards']     = 'No dashboards found.';
 
+// Table preview.
+$string['table_preview_link'] = 'View all {$a} records in Configurable Reports';
+
 // Capabilities.
 $string['block_cr_dashboard:manage']     = 'Manage CR dashboards';
 $string['block_cr_dashboard:view']       = 'View CR dashboards';

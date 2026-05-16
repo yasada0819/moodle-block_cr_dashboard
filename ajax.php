@@ -20,13 +20,13 @@
  * リクエストパラメータ:
  *   reportid (int, required) : block_configurable_reports.id
  *   dashid   (int, required) : block_cr_dashboard.id（権限・TTL取得用）
- *   show     (string)        : 'graphs'（現時点はgraphsのみ対応）
+ *   show     (string)        : 'graphs' / 'table' / 'both'
  *
  * レスポンス: JSON { html: string, cached: bool, chartrenderer: string, error?: string }
  *
  * キャッシュキー設計:
- *   SQLに %%USERID%% を含む → "frag_{reportid}_{userid}"
- *   含まない               → "frag_{reportid}_global"
+ *   SQLに %%USERID%% を含む → "frag_{reportid}_{show}_{userid}"
+ *   含まない               → "frag_{reportid}_{show}_global"
  *
  * @package   block_cr_dashboard
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -37,6 +37,10 @@ define('AJAX_SCRIPT', true);
 require_once('../../config.php');
 require_once($CFG->dirroot . '/blocks/configurable_reports/locallib.php');
 require_once($CFG->dirroot . '/blocks/configurable_reports/report.class.php');
+
+// テーブルプレビューの最大行数。
+// 将来的にダッシュボード設定やレイアウトJSONで上書きできるよう定数で管理する。
+define('CR_DASHBOARD_TABLE_PREVIEW_ROWS', 10);
 
 // ---- パラメータ取得 --------------------------------------------------------
 $reportid = required_param('reportid', PARAM_INT);
@@ -77,8 +81,6 @@ $PAGE->set_url('/blocks/cr_dashboard/ajax.php', [
     'reportid' => $reportid,
     'dashid'   => $dashid,
 ]);
-// set_pagelayout を呼ばないとデフォルト 'base' が使われる。
-// フラグメント用途では問題ないがWarningを避けるため明示する。
 $PAGE->set_pagelayout('embedded');
 
 // ---- chartrenderer AMDモジュール名の決定 -----------------------------------
@@ -95,8 +97,7 @@ if ($useextension) {
 
 // ---- キャッシュキー決定 ----------------------------------------------------
 // SQLに %%USERID%% が含まれるかで per-user / global を切り替える。
-// SQL以外のレポートタイプ（categories等）は components の中を確認するのが理想だが、
-// フェーズ1では SQL文字列のみチェックし、不明な場合は per-user に倒す。
+// show の値もキーに含めることで graphs / table / both を独立してキャッシュする。
 $uses_userid = false;
 if ($report->type === 'sql') {
     $components = cr_unserialize($report->components);
@@ -107,7 +108,7 @@ if ($report->type === 'sql') {
 }
 
 $cache_suffix = $uses_userid ? (int)$USER->id : 'global';
-$cache_key    = 'frag_' . $reportid . '_' . $cache_suffix;
+$cache_key    = 'frag_' . $reportid . '_' . $show . '_' . $cache_suffix;
 
 // ---- キャッシュ確認 --------------------------------------------------------
 $cache = cache::make('block_cr_dashboard', 'reportfragments');
@@ -151,11 +152,37 @@ try {
 }
 
 // ---- HTMLフラグメント生成 --------------------------------------------------
-// show='graphs' のみ対応（フェーズ1）。
 $html = '';
-if ($show === 'graphs') {
+
+if ($show === 'graphs' || $show === 'both') {
     if (!empty($reportclass->finalreport->table->data[0])) {
-        $html = $reportclass->print_graphs(true);
+        $html .= $reportclass->print_graphs(true);
+    }
+}
+
+if ($show === 'table' || $show === 'both') {
+    if (!empty($reportclass->finalreport->table->data)) {
+        // テーブルを件数制限してプレビュー表示する。
+        // ページネーションなし・ソートなしで先頭 CR_DASHBOARD_TABLE_PREVIEW_ROWS 件のみ出力。
+        $tableobj        = clone $reportclass->finalreport->table;
+        $totalrows       = count($tableobj->data);
+        $tableobj->data  = array_slice($tableobj->data, 0, CR_DASHBOARD_TABLE_PREVIEW_ROWS);
+
+        $html .= cr_print_table($tableobj, true);
+
+        // 全件表示リンク（Configurable Reports の viewreport.php へ）。
+        $reporturl = new moodle_url('/blocks/configurable_reports/viewreport.php', [
+            'id'       => $reportid,
+            'courseid' => $report->courseid,
+        ]);
+        $html .= html_writer::div(
+            html_writer::link(
+                $reporturl,
+                get_string('table_preview_link', 'block_cr_dashboard', $totalrows),
+                ['class' => 'cr-dashboard-table-viewall-link']
+            ),
+            'cr-dashboard-table-viewall'
+        );
     }
 }
 
