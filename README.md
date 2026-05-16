@@ -50,7 +50,6 @@ The layout editor works like the Configurable Reports template GUI builder.
 |---|---|
 | `graphs` | Graphs only (default) |
 | `table` | Data table only |
-| `both` | Graphs and table |
 
 ### Cache
 
