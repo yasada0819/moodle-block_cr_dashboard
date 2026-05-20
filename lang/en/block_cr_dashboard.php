@@ -31,6 +31,7 @@ $string['editdashboard']    = 'Edit dashboard';
 $string['deletedashboard']  = 'Delete dashboard';
 $string['dashboardname']    = 'Dashboard name';
 $string['visible']          = 'Visible';
+$string['layout']           = 'Layout';
 $string['cache_ttl']        = 'Cache TTL';
 $string['cache_ttl_help']   = 'How long to cache report fragments (seconds). 0 = manual clear only. Default 43200 = 12 hours.';
 $string['clearcache']       = 'Clear cache';
@@ -39,8 +40,27 @@ $string['loading']          = 'Loading...';
 $string['errorreport']      = 'Could not load report (id={$a}).';
 $string['nodashboards']     = 'No dashboards found.';
 
+// Cache TTL options.
+$string['ttl_30min']  = '30 minutes';
+$string['ttl_1hour']  = '1 hour';
+$string['ttl_6hour']  = '6 hours';
+$string['ttl_12hour'] = '12 hours (default)';
+$string['ttl_24hour'] = '24 hours';
+$string['ttl_manual'] = 'Manual clear only';
+
 // Table preview.
 $string['table_preview_link'] = 'View all {$a} records in Configurable Reports';
+
+// Permission plugin settings.
+$string['perm_settings']        = 'Access permissions';
+$string['perm_settings_help']   = 'Restrict who can view this dashboard. If no plugins are configured, access is controlled by Moodle roles only. Users with the "managereports" capability always bypass this check.';
+$string['perm_plugin']          = 'Plugin';
+$string['perm_summary']         = 'Condition';
+$string['perm_add']             = 'Add condition';
+$string['perm_confirm_delete']  = 'Remove this condition?';
+$string['perm_save_first']      = 'Save the dashboard first to configure access permissions.';
+$string['conditionexpr']        = 'Condition expression';
+$string['conditionexpr_help']   = 'Combine conditions with "and" / "or". Example: c1 and c2, c1 or c2. If left blank, access is denied when multiple conditions are present.';
 
 // Capabilities.
 $string['block_cr_dashboard:manage']     = 'Manage CR dashboards';

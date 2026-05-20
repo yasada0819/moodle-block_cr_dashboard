@@ -22,6 +22,7 @@
  */
 
 require_once('../../config.php');
+require_once($CFG->dirroot . '/lib/evalmath/evalmath.class.php');
 
 $id = required_param('id', PARAM_INT);
 
@@ -41,11 +42,94 @@ if ((int)$dashboard->courseid === SITEID) {
 
 require_capability('block/cr_dashboard:view', $context);
 
+// ---- CR ローカルライブラリ -------------------------------------------------
+require_once($CFG->dirroot . '/blocks/configurable_reports/locallib.php');
+
+// ---- ダッシュボード独自の権限プラグインチェック ----------------------------
+// managereports を持つユーザー（管理者・manager）はスキップ（CRと同じ設計）。
+if (!has_capability('block/configurable_reports:managereports', $context)) {
+
+    $perm_elements = $DB->get_records(
+        'block_cr_dashboard_perms',
+        ['dashboardid' => $dashboard->id],
+        'sortorder ASC'
+    );
+
+    if (!empty($perm_elements)) {
+        $i    = 1;
+        $cond = [];
+
+        foreach ($perm_elements as $p) {
+            $pluginpath = $CFG->dirroot
+                . '/blocks/configurable_reports/components/permissions/'
+                . clean_param($p->pluginname, PARAM_ALPHANUMEXT)
+                . '/plugin.class.php';
+
+            // Extension側にも探しにいく（useextension ON時）
+            if (!file_exists($pluginpath)) {
+                $extname    = get_config('block_configurable_reports', 'activeextension') ?: 'extension';
+                $pluginpath = $CFG->dirroot
+                    . '/blocks/configurablereports_' . $extname
+                    . '/components/permissions/'
+                    . clean_param($p->pluginname, PARAM_ALPHANUMEXT)
+                    . '/plugin.class.php';
+            }
+
+            if (!file_exists($pluginpath)) {
+                // プラグインが見つからない場合は安全側に倒してfalse扱い
+                $cond[$i] = false;
+                $i++;
+                continue;
+            }
+
+            require_once($pluginpath);
+            $classname = 'plugin_' . $p->pluginname;
+            // plugin_baseのコンストラクタはreportオブジェクトを取るが、
+            // execute()・summary()しか使わないためnullで初期化して問題ない。
+            $class     = new $classname(null);
+            $formdata  = $p->formdata ? cr_unserialize($p->formdata) : new stdClass();
+            $cond[$i]  = (bool)$class->execute($USER->id, $context, $formdata);
+            $i++;
+        }
+
+        $allowed = false;
+
+        if (count($cond) === 1) {
+            $allowed = $cond[1];
+        } else {
+            // conditionexpr 評価（CRと同じロジック）
+            $permcfg = $DB->get_record('block_cr_dashboard_permcfg', ['dashboardid' => $dashboard->id]);
+            $logic   = $permcfg ? trim($permcfg->conditionexpr ?? '') : '';
+
+            if ($logic !== '') {
+                // セキュリティ：条件数×10文字に制限、許可文字のみ
+                $logic = substr($logic, 0, count($perm_elements) * 10);
+                $logic = str_replace(['and', 'or'], ['&&', '||'], strtolower($logic));
+                $logic = preg_replace('/[^&c\d\s|()]/i', '', $logic);
+                $logic = str_replace(['&&', '||'], ['*', '+'], $logic);
+
+                $orig = $dest = [];
+                for ($j = $i - 1; $j > 0; $j--) {
+                    $orig[] = 'c' . $j;
+                    $dest[] = ($cond[$j]) ? 1 : 0;
+                }
+
+                $m       = new EvalMath;
+                $allowed = (bool)$m->evaluate(str_replace($orig, $dest, $logic));
+            }
+            // conditionexprが未設定のまま複数条件 → false（CRと同じ仕様）
+        }
+
+        if (!$allowed) {
+            throw new moodle_exception('badpermissions', 'block_configurable_reports');
+        }
+    }
+    // 権限プラグイン未設定 → Moodleロールの block/cr_dashboard:view のみで制御（既存動作）
+}
+
 // ---- ダッシュボード内レポートの権限チェック（案1）--------------------------
 // 含まれる全レポートに cr_check_report_permissions() を実行し、
 // 1つでも弾かれたらダッシュボードごとアクセス拒否。
-require_once($CFG->dirroot . '/blocks/configurable_reports/locallib.php');
-
 $layout_for_perm = !empty($dashboard->layout) ? json_decode($dashboard->layout) : null;
 if ($layout_for_perm && !empty($layout_for_perm->rows)) {
     foreach ($layout_for_perm->rows as $row) {
@@ -80,8 +164,6 @@ if (!empty($dashboard->layout)) {
 }
 
 // ---- JS に渡すセル一覧を構築 -----------------------------------------------
-// [{ reportid, show, cellid }, ...]  の配列を作る。
-// cellid は DOM の id 属性と対応させる。
 $jscells  = [];
 $row_idx  = 0;
 
@@ -152,9 +234,6 @@ if (empty($jscells)) {
     );
 } else if ($layout && !empty($layout->rows)) {
     $row_idx = 0;
-    // CR テンプレートの print_template_gui() と同じ方式：
-    // グラフプラグインが出力する固定px幅の div/canvas を
-    // CSS で width:100% に上書きしてカラム幅に追従させる。
     echo '<style>
 #cr-dashboard-grid canvas.cr-chartjs-pending,
 #cr-dashboard-grid canvas[data-chartjs-config] {
@@ -172,11 +251,7 @@ if (empty($jscells)) {
 
     foreach ($layout->rows as $row) {
         $cols = (int)($row->cols ?? 1);
-
-        // Configurable Reports の print_template_gui() と同じ flexbox 方式。
-        // Bootstrap グリッドは gutter（padding）の影響で幅がずれるため使わない。
-        // セル幅: calc(100% / cols - gap * (cols-1) / cols)
-        $gap      = 16; // px
+        $gap  = 16;
         $cellwidth = 'calc(' . (100 / $cols) . '% - ' . ($gap * ($cols - 1) / $cols) . 'px)';
 
         echo html_writer::start_tag('div', [
@@ -188,7 +263,6 @@ if (empty($jscells)) {
         foreach ($row->cells as $cell) {
             $cellid = 'cr-dashboard-cell-' . $row_idx . '-' . $col_idx;
 
-            // flex:0 0 + min-width:0 で幅を固定しつつ内容のはみ出しを防ぐ。
             echo html_writer::start_tag('div', [
                 'style' => 'flex:0 0 ' . $cellwidth . '; min-width:0; overflow:hidden;',
             ]);
@@ -201,11 +275,11 @@ if (empty($jscells)) {
             $col_idx++;
         }
 
-        echo html_writer::end_tag('div'); // .cr-dashboard-row
+        echo html_writer::end_tag('div');
         $row_idx++;
     }
 
-    echo html_writer::end_tag('div'); // .cr-dashboard-grid
+    echo html_writer::end_tag('div');
 }
 
 echo $OUTPUT->footer();

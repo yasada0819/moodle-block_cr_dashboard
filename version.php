@@ -23,10 +23,10 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026050809;
-$plugin->requires  = 2022041900; // Moodle 4.0+
+$plugin->version   = 2026052001;  // フェーズ2：権限プラグイン追加
+$plugin->requires  = 2022041900;  // Moodle 4.0+
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.1.0';
+$plugin->release   = '0.2.0';
 $plugin->component = 'block_cr_dashboard';
 $plugin->dependencies = [
     'block_configurable_reports' => ANY_VERSION,
