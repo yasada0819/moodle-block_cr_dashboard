@@ -43,3 +43,13 @@ $string['conditionexpr_help']   = '"and" / "or" で条件を組み合わせま�
 $string['block_cr_dashboard:manage']     = 'Configurable Dashboardsを管理する';
 $string['block_cr_dashboard:view']       = 'Configurable Dashboardsを閲覧する';
 $string['block_cr_dashboard:clearcache'] = 'Configurable Dashboardsのキャッシュをクリアする';
+
+// ブロックインスタンス設定 (edit_form.php).
+$string['configtitle']        = 'ブロックタイトル';
+$string['displaymode']        = '表示モード';
+$string['displaymode_list']   = 'リンク一覧（デフォルト）';
+$string['displaymode_embed']  = 'ダッシュボードをここに直接表示';
+$string['selectdashboard']    = '表示するダッシュボード';
+$string['choose']             = '-- 選択してください --';
+$string['embed_notconfigured']= 'ダッシュボードが選択されていません。ブロック設定を編集してください。';
+$string['view_fullpage']      = 'ダッシュボード全体を表示';

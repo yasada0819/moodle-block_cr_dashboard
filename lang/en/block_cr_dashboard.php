@@ -66,3 +66,13 @@ $string['conditionexpr_help']   = 'Combine conditions with "and" / "or". Example
 $string['block_cr_dashboard:manage']     = 'Manage CR dashboards';
 $string['block_cr_dashboard:view']       = 'View CR dashboards';
 $string['block_cr_dashboard:clearcache'] = 'Clear CR dashboard cache';
+
+// Block instance settings (edit_form.php).
+$string['configtitle']        = 'Block title';
+$string['displaymode']        = 'Display mode';
+$string['displaymode_list']   = 'Link list (default)';
+$string['displaymode_embed']  = 'Embed dashboard directly';
+$string['selectdashboard']    = 'Dashboard to display';
+$string['choose']             = '-- Choose --';
+$string['embed_notconfigured']= 'No dashboard selected. Edit the block settings.';
+$string['view_fullpage']      = 'View full dashboard';
