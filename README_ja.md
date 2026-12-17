@@ -1,5 +1,7 @@
 # Configurable Dashboards — Moodle ブロック
 
+> **このプラグインの開発は終了しました。** ダッシュボードの機能は [設定可能レポート 機能拡張（block_cr_extension）](https://github.com/yasada0819/moodle-block_cr_extension) に取り込みました。グラフ・レポートの表・テキストを並べられ、ブロックにも表示できます。このプラグインで作ったダッシュボードは移行されないので、後継で作り直してください。このリポジトリは参照用に読み取り専用で残しています。
+
 [English](README.md)
 
 複数の [Configurable Reports](https://github.com/yasada0819/moodle-block_configurablereports/tree/chartjs) を1つのページにまとめて表示するMoodleブロックプラグインです。
