@@ -1,5 +1,7 @@
 # Configurable Dashboards — Moodle Block
 
+> **This plugin is no longer developed.** Its dashboards are now part of [Configurable Reports Extension (block_cr_extension)](https://github.com/yasada0819/moodle-block_cr_extension): rows of charts, report tables and text, which can also be shown in a block. Dashboards made with this plugin are not migrated, so please recreate them there. This repository is kept read-only for reference.
+
 [日本語](README_ja.md)
 
 A Moodle block plugin that displays multiple [Configurable Reports](https://github.com/yasada0819/moodle-block_configurablereports/tree/chartjs) on a single dashboard page.
